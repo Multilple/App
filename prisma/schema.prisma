@@ -1,0 +1,124 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  password  String
+  role      String   @default("USER") // USER, ADMIN, MANAGER
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  leads     Lead[]
+  vehicles  Vehicle[]
+}
+
+model Lead {
+  id          String   @id @default(cuid())
+  source      String   // AUCTION, FACEBOOK, CRAIGSLIST, OFFERUP, TRADEIN, OTHER
+  status      String   @default("NEW") // NEW, CONTACTED, NEGOTIATING, DEAL_MADE, DECLINED, PURCHASED
+
+  // Vehicle Information
+  year        Int?
+  make        String?
+  model       String?
+  trim        String?
+  vin         String?
+  mileage     Int?
+  color       String?
+
+  // Seller Information
+  sellerName      String?
+  sellerPhone     String?
+  sellerEmail     String?
+  sellerLocation  String?
+  listingUrl      String?
+
+  // Pricing
+  askingPrice     Float?
+  targetPrice     Float?
+  estimatedValue  Float?
+
+  // Notes and tracking
+  notes       String?
+  priority    String   @default("MEDIUM") // LOW, MEDIUM, HIGH
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  createdBy   User     @relation(fields: [createdById], references: [id])
+  createdById String
+
+  // If purchased, link to vehicle
+  vehicle     Vehicle?
+}
+
+model Vehicle {
+  id          String   @id @default(cuid())
+  status      String   @default("SOURCING") // SOURCING, PURCHASED, INSPECTION, RECONDITIONING, SALE_READY, LISTED, SOLD
+
+  // Vehicle Details
+  vin         String   @unique
+  year        Int
+  make        String
+  model       String
+  trim        String?
+  mileage     Int
+  color       String?
+  bodyType    String?
+  transmission String?
+  fuelType    String?
+
+  // Cost Tracking
+  purchasePrice      Float
+  purchaseDate       DateTime
+
+  // Reconditioning Costs
+  inspectionCost     Float    @default(0)
+  repairCost         Float    @default(0)
+  detailingCost      Float    @default(0)
+  partsEstimate      Float    @default(0)
+  laborEstimate      Float    @default(0)
+  otherCosts         Float    @default(0)
+
+  // Pricing
+  estimatedValue     Float?
+  askingPrice        Float?
+  salePrice          Float?
+  saleDate           DateTime?
+
+  // Days in inventory
+  daysInInventory    Int      @default(0)
+
+  // Condition
+  condition          String?  // EXCELLENT, GOOD, FAIR, POOR
+  hasAccidents       Boolean  @default(false)
+  accidentDetails    String?
+
+  // Images and documents
+  images             String?  // JSON array of image URLs
+  documents          String?  // JSON array of document URLs
+
+  // Notes
+  notes              String?
+  inspectionNotes    String?
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  createdBy   User     @relation(fields: [createdById], references: [id])
+  createdById String
+
+  // Link to original lead if applicable
+  lead        Lead?    @relation(fields: [leadId], references: [id])
+  leadId      String?  @unique
+}
